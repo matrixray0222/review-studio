@@ -208,8 +208,11 @@
     return (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
   }
 
+  const SPEED_STEPS = [1, 1.5, 2, 3, 0.5];
+
   const state = {
     lang: detectDefaultLang(),
+    playbackRate: 1,
     projects: [],
     projectDir: null,
     projectInfo: null,
@@ -283,7 +286,8 @@
     timecodeTotal: $('timecodeTotal'),
     frameCounter: $('frameCounter'),
     fpsSelect: $('fpsSelect'),
-    speedSelect: $('speedSelect'),
+    speedToggleBtn: $('speedToggleBtn'),
+    speedValueLabel: $('speedValueLabel'),
     safeAreaSelect: $('safeAreaSelect'),
     muteBtn: $('muteBtn'),
     volumeSlider: $('volumeSlider'),
@@ -604,7 +608,7 @@
     el.canvas.style.display = 'block';
     el.inlineNotesLayer.style.display = 'block';
     el.video.src = url;
-    el.video.playbackRate = Number(el.speedSelect.value) || 1;
+    el.video.playbackRate = state.playbackRate;
     el.video.load();
   }
 
@@ -1871,8 +1875,22 @@
     updatePlaybackUi();
   });
 
-  el.speedSelect.addEventListener('change', () => {
-    el.video.playbackRate = Number(el.speedSelect.value) || 1;
+  function setPlaybackRate(rate) {
+    state.playbackRate = rate;
+    el.video.playbackRate = rate;
+    el.speedValueLabel.textContent = `${Number.isInteger(rate) ? rate.toFixed(1) : rate}x`;
+    el.speedToggleBtn.classList.toggle('btn-speed-active', rate !== 1);
+  }
+
+  el.speedToggleBtn.addEventListener('click', () => {
+    const idx = SPEED_STEPS.indexOf(state.playbackRate);
+    const next = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+    setPlaybackRate(next);
+  });
+
+  el.speedToggleBtn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    setPlaybackRate(1);
   });
 
   el.safeAreaSelect.addEventListener('change', () => {
@@ -1938,6 +1956,16 @@
     } else if (e.key === 'a' || e.key === 'A') {
       e.preventDefault();
       setAnnotateMode(!state.annotateMode);
+    } else if (e.key === ']') {
+      e.preventDefault();
+      const sorted = [0.5, 1, 1.5, 2, 3];
+      const i = sorted.indexOf(state.playbackRate);
+      setPlaybackRate(sorted[Math.min(sorted.length - 1, (i === -1 ? 1 : i) + 1)]);
+    } else if (e.key === '[') {
+      e.preventDefault();
+      const sorted = [0.5, 1, 1.5, 2, 3];
+      const i = sorted.indexOf(state.playbackRate);
+      setPlaybackRate(sorted[Math.max(0, (i === -1 ? 1 : i) - 1)]);
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       stepFrames(e.shiftKey ? -10 : -1);

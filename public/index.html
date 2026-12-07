@@ -116,15 +116,10 @@
                 </select>
               </label>
 
-              <label class="mini-control" title="播放倍速">
+              <button id="speedToggleBtn" class="btn btn-ghost btn-xs mono" title="点击切换倍速 (1x→1.5x→2x→3x→0.5x)，右键恢复 1x，快捷键 [ / ]">
                 <span data-i18n="speed">倍速</span>
-                <select id="speedSelect" class="select select-xs">
-                  <option value="0.5">0.5x</option>
-                  <option value="1" selected>1.0x</option>
-                  <option value="1.5">1.5x</option>
-                  <option value="2">2.0x</option>
-                </select>
-              </label>
+                <span id="speedValueLabel">1.0x</span>
+              </button>
 
               <label class="mini-control" title="安全区参考线">
                 <span data-i18n="safeArea">安全区</span>

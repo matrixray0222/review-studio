@@ -361,6 +361,12 @@ html, body {
   box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
 }
 
+.btn-speed-active {
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: var(--accent) !important;
+  color: #bfdbfe !important;
+}
+
 .stage-empty {
   text-align: center;
   color: var(--text-2);
