@@ -281,9 +281,10 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/prompt' && method === 'GET') {
     const projectPath = parsedUrl.searchParams.get('project');
     const id = parsedUrl.searchParams.get('id') || null;
+    const lang = parsedUrl.searchParams.get('lang') === 'en' ? 'en' : 'zh';
     const { projectDir } = resolveProjectInput(projectPath);
     const store = readMarkersStore(projectDir);
-    const prompt = buildAiPrompt(projectDir, store.markers, id);
+    const prompt = buildAiPrompt(projectDir, store.markers, id, lang);
     return sendJson(res, 200, { prompt });
   }
 

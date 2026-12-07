@@ -1,7 +1,203 @@
 (() => {
   'use strict';
 
+  const I18N = {
+    zh: {
+      pageTitle: 'Review Studio · 本地视频审片打标台',
+      project: '项目',
+      customPathBtn: '任意路径…',
+      video: '成片',
+      timeline: '时间轴',
+      reload: '刷新',
+      emptyTitle: '请选择项目或输入 MP4 路径',
+      emptySub: '在视频画面上拖拽可画红框，单击可标点，直接提交可按当前帧打标',
+      noVideoInProject: '该项目目录下未找到 MP4 视频',
+      noProjectsOption: '（未发现项目，请点击“任意路径…”）',
+      noVideoOption: '（无视频）',
+      customPrefix: '[自定义] ',
+      openCountBadge: (n) => ` [${n}待处理]`,
+      segsCount: (n) => `${n}段`,
+      noTimelineHint: '未检测到时间轴字幕（仍可正常审片打标）',
+      noSubtitleText: '（无字幕文本）',
+      gapBadge: '间歇',
+      gapText: '（当前处于段落间隙）',
+      frameLabel: (f) => `第 ${f} 帧`,
+      frameShort: (f) => `第${f}帧`,
+      speed: '倍速',
+      safeArea: '安全区',
+      safeNone: '无',
+      safe16x9: '16:9 安全区',
+      safe9x16: '9:16 竖屏安全区',
+      safeThirds: '三分线网格',
+      safeChartLimit: '图表安全上限 y=850',
+      safeSubBaseline: '字幕基线 y=975',
+      safeVertSub: '三端字幕安全区 y<=1400',
+      safeVertRight: '右侧避让 x<=920',
+      newMarker: '新增审片标记',
+      editMarker: (id) => `编辑标记 ${id}`,
+      clearRegion: '清除选区',
+      cancelEdit: '取消编辑',
+      endTimeOptional: '结束时间(可选)',
+      endTimePlaceholder: '秒',
+      setCurrentTime: '设为当前时间',
+      clear: '清空',
+      commentPlaceholder: '输入修改意见…（Ctrl+Enter 快速提交并自动抓帧保存 clean + annotated 截图）',
+      shortcutHint: '拖拽画框 · 单击标点 · Ctrl+Enter 提交',
+      saveMarker: '保存标记',
+      updateMarker: '更新标记',
+      filterAll: '全部',
+      filterOpen: '待处理',
+      filterResolved: '已解决',
+      refreshStatus: '刷新状态',
+      markersEmpty: '当前筛选下暂无标记。暂停到问题帧，画框或直接输入意见即可创建。',
+      copyAllAi: (n) => `一键复制给 AI（${n} 条待处理）`,
+      boxHud: (x1, x2, y1, y2) => `框选 x:${x1}..${x2}, y:${y1}..${y2} (${x2 - x1}×${y2 - y1})`,
+      draftBox: (x1, x2, y1, y2, w, h) => `框选区域 x:${x1}..${x2}, y:${y1}..${y2} (${w}×${h})`,
+      draftPoint: (x, y) => `画面标点 (x:${x}, y:${y})`,
+      draftFull: '全画幅（可在视频上拖拽画框或单击标点）',
+      locRegion: (x1, x2, y1, y2) => `区域(x:${x1}..${x2}, y:${y1}..${y2})`,
+      locPoint: (x, y) => `标点(x:${x}, y:${y})`,
+      locFull: '全画幅',
+      statusResolved: '✓ 已解决',
+      statusOpen: '待处理',
+      noComment: '（无文字说明）',
+      aiResolutionPrefix: 'AI 修复说明：',
+      copyOne: '复制此条',
+      edit: '编辑',
+      delete: '删除',
+      modalPathTitle: '打开任意项目目录或 MP4 文件',
+      modalPathDesc: '输入本地项目目录路径或直接输入任意 <code>.mp4</code> 文件路径：',
+      modalPathPlaceholder: 'D:\\path\\to\\project 或 D:\\path\\to\\video.mp4',
+      cancel: '取消',
+      open: '打开',
+      annotatedShot: '标注图',
+      cleanShot: '原图',
+      confirmDelete: (id) => `确定删除标记 ${id} 及其截图吗？`,
+      toastSelectProject: '请先选择项目',
+      toastNeedInput: '请先输入修改意见或在画面上画框/标点',
+      toastSaved: (id) => `已保存 ${id} 并自动抓帧存图`,
+      toastUpdated: (id) => `已更新标记 ${id}`,
+      toastToggled: (id, resolved) => `${id} 已切换为${resolved ? '已解决' : '待处理'}`,
+      toastDeleted: (id) => `已删除 ${id}`,
+      toastNoOpen: '没有可复制的待处理标记',
+      toastCopiedOne: (id) => `已复制 ${id} 的 AI 修改指令`,
+      toastCopiedAll: '已复制全部待处理 AI 修改指令，可直接粘贴给 AI',
+      toastCopyFail: '剪贴板写入失败，请手动复制',
+      toastSynced: '已同步最新标记状态',
+      toastUpToDate: '标记状态已是最新',
+      categories: {
+        '布局/叠字': '布局/叠字',
+        '动画/节奏': '动画/节奏',
+        '画面重做': '画面重做',
+        '字幕/文案': '字幕/文案',
+        '音频/BGM': '音频/BGM',
+        '配色/字体': '配色/字体',
+        '其他': '其他',
+      },
+    },
+    en: {
+      pageTitle: 'Review Studio · Local Video Review & Annotation',
+      project: 'Project',
+      customPathBtn: 'Open Path…',
+      video: 'Video',
+      timeline: 'Timeline',
+      reload: 'Reload',
+      emptyTitle: 'Select a project or enter a local MP4 path',
+      emptySub: 'Drag on the video to draw a red box, click to drop a pin, or submit for the full frame',
+      noVideoInProject: 'No MP4 video found in this project folder',
+      noProjectsOption: '(No projects found — click "Open Path…")',
+      noVideoOption: '(No videos)',
+      customPrefix: '[Custom] ',
+      openCountBadge: (n) => ` [${n} open]`,
+      segsCount: (n) => `${n} segs`,
+      noTimelineHint: 'No timeline JSON detected (video review & annotation still work)',
+      noSubtitleText: '(No subtitle text)',
+      gapBadge: 'Gap',
+      gapText: '(Between segments)',
+      frameLabel: (f) => `Frame ${f}`,
+      frameShort: (f) => `f${f}`,
+      speed: 'Speed',
+      safeArea: 'Guides',
+      safeNone: 'None',
+      safe16x9: '16:9 Safe Area',
+      safe9x16: '9:16 Vertical Safe',
+      safeThirds: 'Rule of Thirds',
+      safeChartLimit: 'Chart limit y=850',
+      safeSubBaseline: 'Subtitle baseline y=975',
+      safeVertSub: 'Subtitle safe y<=1400',
+      safeVertRight: 'Right UI avoid x<=920',
+      newMarker: 'New Review Marker',
+      editMarker: (id) => `Edit Marker ${id}`,
+      clearRegion: 'Clear Box',
+      cancelEdit: 'Cancel Edit',
+      endTimeOptional: 'End time (opt)',
+      endTimePlaceholder: 'sec',
+      setCurrentTime: 'Use Current',
+      clear: 'Clear',
+      commentPlaceholder: 'Describe what to fix… (Ctrl+Enter to save & auto-capture clean + annotated PNGs)',
+      shortcutHint: 'Drag box · Click pin · Ctrl+Enter to save',
+      saveMarker: 'Save Marker',
+      updateMarker: 'Update Marker',
+      filterAll: 'All',
+      filterOpen: 'Open',
+      filterResolved: 'Resolved',
+      refreshStatus: 'Sync',
+      markersEmpty: 'No markers in this filter. Pause on a frame, draw a box or type feedback to create one.',
+      copyAllAi: (n) => `Copy for AI (${n} open)`,
+      boxHud: (x1, x2, y1, y2) => `Box x:${x1}..${x2}, y:${y1}..${y2} (${x2 - x1}×${y2 - y1})`,
+      draftBox: (x1, x2, y1, y2, w, h) => `Region x:${x1}..${x2}, y:${y1}..${y2} (${w}×${h})`,
+      draftPoint: (x, y) => `Point (x:${x}, y:${y})`,
+      draftFull: 'Full frame (drag on video for box, or click to pin)',
+      locRegion: (x1, x2, y1, y2) => `Region(x:${x1}..${x2}, y:${y1}..${y2})`,
+      locPoint: (x, y) => `Point(x:${x}, y:${y})`,
+      locFull: 'Full frame',
+      statusResolved: '✓ Resolved',
+      statusOpen: 'Open',
+      noComment: '(No comment)',
+      aiResolutionPrefix: 'AI Note: ',
+      copyOne: 'Copy',
+      edit: 'Edit',
+      delete: 'Delete',
+      modalPathTitle: 'Open Any Project Folder or MP4 File',
+      modalPathDesc: 'Enter a local project directory path or any <code>.mp4</code> file path:',
+      modalPathPlaceholder: '/path/to/project or /path/to/video.mp4',
+      cancel: 'Cancel',
+      open: 'Open',
+      annotatedShot: 'Annotated',
+      cleanShot: 'Clean',
+      confirmDelete: (id) => `Delete marker ${id} and its captured screenshots?`,
+      toastSelectProject: 'Please select a project first',
+      toastNeedInput: 'Please enter a comment or draw a box/pin on the video',
+      toastSaved: (id) => `Saved ${id} with clean + annotated screenshots`,
+      toastUpdated: (id) => `Updated marker ${id}`,
+      toastToggled: (id, resolved) => `${id} marked as ${resolved ? 'resolved' : 'open'}`,
+      toastDeleted: (id) => `Deleted ${id}`,
+      toastNoOpen: 'No open markers to copy',
+      toastCopiedOne: (id) => `Copied AI prompt for ${id}`,
+      toastCopiedAll: 'Copied AI prompt for all open markers — paste into your AI chat',
+      toastCopyFail: 'Clipboard write failed',
+      toastSynced: 'Synced latest markers from disk',
+      toastUpToDate: 'Markers are already up to date',
+      categories: {
+        '布局/叠字': 'Layout / Overlap',
+        '动画/节奏': 'Motion / Pacing',
+        '画面重做': 'Visual Redo',
+        '字幕/文案': 'Subtitle / Copy',
+        '音频/BGM': 'Audio / BGM',
+        '配色/字体': 'Color / Font',
+        '其他': 'Other',
+      },
+    },
+  };
+
+  function detectDefaultLang() {
+    const saved = localStorage.getItem('reviewStudio.lang');
+    if (saved === 'zh' || saved === 'en') return saved;
+    return (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  }
+
   const state = {
+    lang: detectDefaultLang(),
     projects: [],
     projectDir: null,
     projectInfo: null,
@@ -34,6 +230,7 @@
     timelineSelectWrap: $('timelineSelectWrap'),
     timelineSelect: $('timelineSelect'),
     reloadProjectBtn: $('reloadProjectBtn'),
+    langToggleBtn: $('langToggleBtn'),
     copyAllAiBtn: $('copyAllAiBtn'),
     copyAllAiLabel: $('copyAllAiLabel'),
     copyAllAiBtnBottom: $('copyAllAiBtnBottom'),
@@ -94,6 +291,7 @@
     markersList: $('markersList'),
 
     customPathModal: $('customPathModal'),
+    modalPathDesc: $('modalPathDesc'),
     customPathInput: $('customPathInput'),
     closeCustomPathBtn: $('closeCustomPathBtn'),
     cancelCustomPathBtn: $('cancelCustomPathBtn'),
@@ -108,6 +306,50 @@
 
     toast: $('toast'),
   };
+
+  function tr(key, ...args) {
+    const dict = I18N[state.lang] || I18N.zh;
+    const val = dict[key];
+    return typeof val === 'function' ? val(...args) : val ?? key;
+  }
+
+  function trCat(cat) {
+    const dict = I18N[state.lang] || I18N.zh;
+    return (dict.categories && dict.categories[cat]) || cat || tr('categories')['其他'];
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+    document.title = tr('pageTitle');
+    el.langToggleBtn.textContent = state.lang === 'en' ? '中文' : 'EN';
+
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const key = node.getAttribute('data-i18n');
+      if (key) node.textContent = tr(key);
+    });
+
+    el.endTimeInput.placeholder = tr('endTimePlaceholder');
+    el.commentInput.placeholder = tr('commentPlaceholder');
+    el.customPathInput.placeholder = tr('modalPathPlaceholder');
+    el.modalPathDesc.innerHTML = tr('modalPathDesc');
+
+    el.categoryPills.querySelectorAll('.cat-pill').forEach((btn) => {
+      btn.textContent = trCat(btn.dataset.cat);
+    });
+
+    el.composerTitle.textContent = state.editingMarkerId
+      ? tr('editMarker', state.editingMarkerId)
+      : tr('newMarker');
+    el.submitMarkerBtn.textContent = state.editingMarkerId ? tr('updateMarker') : tr('saveMarker');
+
+    renderProjectSelect();
+    renderVideoSelect();
+    renderTimelineSelect();
+    updatePlaybackUi();
+    renderMarkers();
+    renderOverlay();
+    if (el.lightboxModal.style.display !== 'none') updateLightboxView();
+  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -213,7 +455,7 @@
     if (state.projects.length === 0) {
       const opt = document.createElement('option');
       opt.value = '';
-      opt.textContent = '（未发现项目，请点击“任意路径…”）';
+      opt.textContent = tr('noProjectsOption');
       el.projectSelect.appendChild(opt);
       return;
     }
@@ -222,7 +464,7 @@
     for (const p of state.projects) {
       const opt = document.createElement('option');
       opt.value = p.path;
-      const badge = p.markerCounts && p.markerCounts.open > 0 ? ` [${p.markerCounts.open}待处理]` : '';
+      const badge = p.markerCounts && p.markerCounts.open > 0 ? tr('openCountBadge', p.markerCounts.open) : '';
       opt.textContent = `${p.name}${badge}`;
       if (state.projectDir && p.path.toLowerCase() === state.projectDir.toLowerCase()) {
         opt.selected = true;
@@ -234,7 +476,7 @@
     if (state.projectDir && !hasCurrent) {
       const opt = document.createElement('option');
       opt.value = state.projectDir;
-      opt.textContent = `[自定义] ${state.projectInfo ? state.projectInfo.name : state.projectDir}`;
+      opt.textContent = `${tr('customPrefix')}${state.projectInfo ? state.projectInfo.name : state.projectDir}`;
       opt.selected = true;
       el.projectSelect.prepend(opt);
     }
@@ -268,7 +510,7 @@
         el.video.style.display = 'none';
         el.canvas.style.display = 'none';
         el.stageEmpty.style.display = 'block';
-        el.stageEmpty.querySelector('.stage-empty-title').textContent = '该项目目录下未找到 MP4 视频';
+        el.stageEmpty.querySelector('.stage-empty-title').textContent = tr('noVideoInProject');
       }
 
       renderMarkers();
@@ -287,7 +529,7 @@
     if (videos.length === 0) {
       const opt = document.createElement('option');
       opt.value = '';
-      opt.textContent = '（无视频）';
+      opt.textContent = tr('noVideoOption');
       el.videoSelect.appendChild(opt);
       return;
     }
@@ -312,7 +554,7 @@
     for (const t of tls) {
       const opt = document.createElement('option');
       opt.value = t.relPath;
-      opt.textContent = `${t.relPath} (${t.segmentCount}段)`;
+      opt.textContent = `${t.relPath} (${tr('segsCount', t.segmentCount)})`;
       if (state.timeline && t.relPath === state.timeline.relPath) opt.selected = true;
       el.timelineSelect.appendChild(opt);
     }
@@ -420,9 +662,9 @@
       ctx.setLineDash([]);
       ctx.font = '12px ui-monospace, Consolas, monospace';
       ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
-      ctx.fillText('图表安全上限 y=850', 10, y850 - 5);
+      ctx.fillText(tr('safeChartLimit'), 10, y850 - 5);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.95)';
-      ctx.fillText('字幕基线 y=975', 10, y975 - 5);
+      ctx.fillText(tr('safeSubBaseline'), 10, y975 - 5);
     } else if (state.safeArea === '9x16') {
       // y <= 1400 (of 1920), x <= 920 (of 1080)
       const y1400 = (1400 / 1920) * h;
@@ -446,12 +688,12 @@
       ctx.setLineDash([]);
       ctx.font = '12px ui-monospace, Consolas, monospace';
       ctx.fillStyle = '#fca5a5';
-      ctx.fillText('三端字幕安全区 y<=1400', 8, y1400 - 6);
+      ctx.fillText(tr('safeVertSub'), 8, y1400 - 6);
       ctx.save();
       ctx.translate(x920 - 6, 14);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'right';
-      ctx.fillText('右侧避让 x<=920', 0, 0);
+      ctx.fillText(tr('safeVertRight'), 0, 0);
       ctx.restore();
     } else if (state.safeArea === 'thirds') {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
@@ -623,7 +865,7 @@
     const y2 = Math.round((Math.max(state.drawStart.cy, pt.cy) / pt.ch) * vh);
 
     el.coordHud.style.display = 'block';
-    el.coordHud.textContent = `框选 x:${x1}..${x2}, y:${y1}..${y2} (${x2 - x1}×${y2 - y1})`;
+    el.coordHud.textContent = tr('boxHud', x1, x2, y1, y2);
     renderOverlay();
   });
 
@@ -804,7 +1046,7 @@
     if (!state.timeline || !state.timeline.segments || state.timeline.segments.length === 0) {
       el.currentSegBadge.textContent = '--';
       el.currentShotBadge.style.display = 'none';
-      el.currentSubText.textContent = '未检测到时间轴字幕（仍可正常审片打标）';
+      el.currentSubText.textContent = tr('noTimelineHint');
       el.currentSegTime.textContent = '';
       return;
     }
@@ -818,12 +1060,12 @@
       } else {
         el.currentShotBadge.style.display = 'none';
       }
-      el.currentSubText.textContent = seg.text || '（无字幕文本）';
+      el.currentSubText.textContent = seg.text || tr('noSubtitleText');
       el.currentSegTime.textContent = `${formatTimecode(seg.start)} - ${formatTimecode(seg.end)}`;
     } else {
-      el.currentSegBadge.textContent = '间歇';
+      el.currentSegBadge.textContent = tr('gapBadge');
       el.currentShotBadge.style.display = 'none';
-      el.currentSubText.textContent = '（当前处于段落间隙）';
+      el.currentSubText.textContent = tr('gapText');
       el.currentSegTime.textContent = '';
     }
   }
@@ -887,7 +1129,7 @@
     const dur = el.video.duration || 0;
     el.timecodeNow.textContent = formatTimecode(t);
     el.timecodeTotal.textContent = formatTimecode(dur);
-    el.frameCounter.textContent = `第 ${getCurrentFrame()} 帧`;
+    el.frameCounter.textContent = tr('frameLabel', getCurrentFrame());
 
     const pct = dur > 0 ? Math.max(0, Math.min(100, (t / dur) * 100)) : 0;
     el.scrubberProgress.style.width = `${pct}%`;
@@ -962,20 +1204,20 @@
     const frame = getCurrentFrame();
     const match = findSegmentAt(t);
     const segPart = match ? ` · ${match.seg.id}` : '';
-    el.draftTimeChip.textContent = `${formatTimecode(t)} · 第${frame}帧${segPart}`;
+    el.draftTimeChip.textContent = `${formatTimecode(t)} · ${tr('frameShort', frame)}${segPart}`;
 
     if (state.draft && state.draft.regionPx) {
       const r = state.draft.regionPx;
-      el.draftRegionChip.textContent = `框选区域 x:${r.x}..${r.x + r.w}, y:${r.y}..${r.y + r.h} (${r.w}×${r.h})`;
+      el.draftRegionChip.textContent = tr('draftBox', r.x, r.x + r.w, r.y, r.y + r.h, r.w, r.h);
       el.draftRegionChip.classList.add('has-region');
       el.clearDraftBtn.style.display = 'inline-flex';
     } else if (state.draft && state.draft.pointPx) {
       const p = state.draft.pointPx;
-      el.draftRegionChip.textContent = `画面标点 (x:${p.x}, y:${p.y})`;
+      el.draftRegionChip.textContent = tr('draftPoint', p.x, p.y);
       el.draftRegionChip.classList.add('has-region');
       el.clearDraftBtn.style.display = 'inline-flex';
     } else {
-      el.draftRegionChip.textContent = '全画幅（可在视频上拖拽画框或单击标点）';
+      el.draftRegionChip.textContent = tr('draftFull');
       el.draftRegionChip.classList.remove('has-region');
       el.clearDraftBtn.style.display = 'none';
     }
@@ -990,9 +1232,9 @@
 
   function startEditMarker(marker) {
     state.editingMarkerId = marker.id;
-    el.composerTitle.textContent = `编辑标记 ${marker.id}`;
+    el.composerTitle.textContent = tr('editMarker', marker.id);
     el.cancelEditBtn.style.display = 'inline-flex';
-    el.submitMarkerBtn.textContent = '更新标记';
+    el.submitMarkerBtn.textContent = tr('updateMarker');
     el.commentInput.value = marker.comment || '';
     el.endTimeInput.value = marker.endTimeSec !== null && marker.endTimeSec !== undefined ? marker.endTimeSec : '';
     selectCategory(marker.category || '其他');
@@ -1001,16 +1243,16 @@
 
   function cancelEditMarker() {
     state.editingMarkerId = null;
-    el.composerTitle.textContent = '新增审片标记';
+    el.composerTitle.textContent = tr('newMarker');
     el.cancelEditBtn.style.display = 'none';
-    el.submitMarkerBtn.textContent = '保存标记';
+    el.submitMarkerBtn.textContent = tr('saveMarker');
     el.commentInput.value = '';
     el.endTimeInput.value = '';
   }
 
   async function submitMarker() {
     if (!state.projectDir) {
-      showToast('请先选择项目');
+      showToast(tr('toastSelectProject'));
       return;
     }
 
@@ -1036,7 +1278,7 @@
         cancelEditMarker();
         renderMarkers();
         renderScrubberPins();
-        showToast(`已更新标记 ${res.marker.id}`);
+        showToast(tr('toastUpdated', res.marker.id));
       } catch (err) {
         showToast(`更新失败: ${err.message}`);
       } finally {
@@ -1046,7 +1288,7 @@
     }
 
     if (!comment && !state.draft) {
-      showToast('请先输入修改意见或在画面上画框/标点');
+      showToast(tr('toastNeedInput'));
       el.commentInput.focus();
       return;
     }
@@ -1097,7 +1339,7 @@
       renderMarkers();
       renderScrubberPins();
       renderOverlay();
-      showToast(`已保存 ${res.marker.id} 并自动抓帧存图`);
+      showToast(tr('toastSaved', res.marker.id));
     } catch (err) {
       showToast(`保存失败: ${err.message}`);
     } finally {
@@ -1121,14 +1363,14 @@
       renderMarkers();
       renderScrubberPins();
       renderOverlay();
-      showToast(`${marker.id} 已切换为${nextStatus === 'resolved' ? '已解决' : '待处理'}`);
+      showToast(tr('toastToggled', marker.id, nextStatus === 'resolved'));
     } catch (err) {
       showToast(`更新状态失败: ${err.message}`);
     }
   }
 
   async function removeMarker(marker) {
-    if (!confirm(`确定删除标记 ${marker.id} 及其截图吗？`)) return;
+    if (!confirm(tr('confirmDelete', marker.id))) return;
     try {
       const res = await api(
         `/api/markers/${encodeURIComponent(marker.id)}?project=${encodeURIComponent(state.projectDir)}`,
@@ -1141,7 +1383,7 @@
       renderMarkers();
       renderScrubberPins();
       renderOverlay();
-      showToast(`已删除 ${marker.id}`);
+      showToast(tr('toastDeleted', marker.id));
     } catch (err) {
       showToast(`删除失败: ${err.message}`);
     }
@@ -1163,12 +1405,12 @@
   function formatLocationShort(m) {
     if (m.regionPx && m.regionPx.w > 0) {
       const r = m.regionPx;
-      return `区域(x:${r.x}..${r.x + r.w}, y:${r.y}..${r.y + r.h})`;
+      return tr('locRegion', r.x, r.x + r.w, r.y, r.y + r.h);
     }
     if (m.pointPx) {
-      return `标点(x:${m.pointPx.x}, y:${m.pointPx.y})`;
+      return tr('locPoint', m.pointPx.x, m.pointPx.y);
     }
-    return '全画幅';
+    return tr('locFull');
   }
 
   function renderMarkers() {
@@ -1180,7 +1422,7 @@
     el.countOpen.textContent = String(openCount);
     el.countResolved.textContent = String(resolvedCount);
 
-    const label = `一键复制给 AI（${openCount} 条待处理）`;
+    const label = tr('copyAllAi', openCount);
     el.copyAllAiLabel.textContent = label;
     el.copyAllAiBtnBottom.textContent = label;
     el.copyAllAiBtn.disabled = openCount === 0;
@@ -1193,8 +1435,7 @@
     });
 
     if (filtered.length === 0) {
-      el.markersList.innerHTML =
-        '<div class="markers-empty">当前筛选下暂无标记。暂停到问题帧，画框或直接输入意见即可创建。</div>';
+      el.markersList.innerHTML = `<div class="markers-empty">${escapeHtml(tr('markersEmpty'))}</div>`;
       return;
     }
 
@@ -1222,28 +1463,28 @@
             <span class="time-badge">${escapeHtml(timeStr)}</span>
             <span class="dim mono" style="font-size:11px;">f${m.frame}</span>
             ${m.segmentId ? `<span class="seg-badge" style="padding:1px 5px;font-size:10.5px;">${escapeHtml(m.segmentId)}</span>` : ''}
-            <span class="cat-badge">${escapeHtml(m.category || '其他')}</span>
+            <span class="cat-badge">${escapeHtml(trCat(m.category || '其他'))}</span>
           </div>
           <button class="status-pill ${m.status === 'resolved' ? 'resolved' : 'open'}" data-action="toggle">
-            ${m.status === 'resolved' ? '✓ 已解决' : '待处理'}
+            ${m.status === 'resolved' ? tr('statusResolved') : tr('statusOpen')}
           </button>
         </div>
         <div class="marker-card-body">
           ${thumbUrl ? `<img class="marker-thumb" src="${thumbUrl}" alt="${escapeHtml(m.id)}" data-action="lightbox" />` : ''}
           <div class="marker-content">
             <div class="marker-region">${escapeHtml(formatLocationShort(m))}</div>
-            <div class="marker-comment">${escapeHtml(m.comment || '（无文字说明）')}</div>
+            <div class="marker-comment">${escapeHtml(m.comment || tr('noComment'))}</div>
           </div>
         </div>
         ${
           m.resolutionNote
-            ? `<div class="resolution-box">AI 修复说明：${escapeHtml(m.resolutionNote)}</div>`
+            ? `<div class="resolution-box">${escapeHtml(tr('aiResolutionPrefix'))}${escapeHtml(m.resolutionNote)}</div>`
             : ''
         }
         <div class="marker-actions">
-          <button class="btn btn-ghost btn-xs" data-action="copy">复制此条</button>
-          <button class="btn btn-ghost btn-xs" data-action="edit">编辑</button>
-          <button class="btn btn-ghost btn-xs" data-action="delete">删除</button>
+          <button class="btn btn-ghost btn-xs" data-action="copy">${escapeHtml(tr('copyOne'))}</button>
+          <button class="btn btn-ghost btn-xs" data-action="edit">${escapeHtml(tr('edit'))}</button>
+          <button class="btn btn-ghost btn-xs" data-action="delete">${escapeHtml(tr('delete'))}</button>
         </div>
       `;
 
@@ -1279,21 +1520,21 @@
   async function copyAiPrompt(singleId = null) {
     if (!state.projectDir) return;
     try {
-      const qs = new URLSearchParams({ project: state.projectDir });
+      const qs = new URLSearchParams({ project: state.projectDir, lang: state.lang });
       if (singleId) qs.set('id', singleId);
       const data = await api(`/api/prompt?${qs.toString()}`);
       if (!data.prompt) {
-        showToast('没有可复制的待处理标记');
+        showToast(tr('toastNoOpen'));
         return;
       }
       const ok = await copyToClipboard(data.prompt);
       if (ok) {
-        showToast(singleId ? `已复制 ${singleId} 的 AI 修改指令` : '已复制全部待处理 AI 修改指令，可直接粘贴给 AI');
+        showToast(singleId ? tr('toastCopiedOne', singleId) : tr('toastCopiedAll'));
       } else {
-        showToast('剪贴板写入失败，请手动复制');
+        showToast(tr('toastCopyFail'));
       }
     } catch (err) {
-      showToast(`生成指令失败: ${err.message}`);
+      showToast(`${err.message}`);
     }
   }
 
@@ -1308,9 +1549,9 @@
         renderMarkers();
         renderScrubberPins();
         renderOverlay();
-        if (!silent) showToast('已同步最新标记状态');
+        if (!silent) showToast(tr('toastSynced'));
       } else if (!silent) {
-        showToast('标记状态已是最新');
+        showToast(tr('toastUpToDate'));
       }
     } catch {
       el.healthDot.classList.add('offline');
@@ -1332,7 +1573,7 @@
     const isAnn = state.lightboxMode === 'annotated';
     const rel = isAnn ? m.annotatedShotRel || m.cleanShotRel : m.cleanShotRel || m.annotatedShotRel;
     const file = rel ? rel.split('/').pop() : '';
-    el.lightboxTitle.textContent = `${m.id} · ${isAnn ? '标注图' : '原图'} (${formatTimecode(m.timeSec)})`;
+    el.lightboxTitle.textContent = `${m.id} · ${isAnn ? tr('annotatedShot') : tr('cleanShot')} (${formatTimecode(m.timeSec)})`;
     el.lightboxAnnotatedBtn.className = `btn btn-xs ${isAnn ? 'btn-primary' : 'btn-ghost'}`;
     el.lightboxCleanBtn.className = `btn btn-xs ${!isAnn ? 'btn-primary' : 'btn-ghost'}`;
     el.lightboxImg.src = `/api/shot?project=${encodeURIComponent(state.projectDir)}&file=${encodeURIComponent(file)}`;
@@ -1366,6 +1607,12 @@
   el.reloadProjectBtn.addEventListener('click', () => {
     if (state.projectDir) openProject(state.projectDir);
     else loadProjectsList();
+  });
+
+  el.langToggleBtn.addEventListener('click', () => {
+    state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem('reviewStudio.lang', state.lang);
+    applyLanguage();
   });
 
   el.copyAllAiBtn.addEventListener('click', () => copyAiPrompt(null));
@@ -1516,5 +1763,6 @@
   setInterval(() => pollMarkers(true), 5000);
 
   // Boot
+  applyLanguage();
   loadProjectsList();
 })();

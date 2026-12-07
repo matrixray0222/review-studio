@@ -17,25 +17,26 @@
         </div>
 
         <div class="selector-group">
-          <label class="field-label" for="projectSelect">项目</label>
+          <label class="field-label" for="projectSelect" data-i18n="project">项目</label>
           <select id="projectSelect" class="select select-project"></select>
-          <button id="openCustomPathBtn" class="btn btn-ghost btn-sm" title="打开任意项目目录或 MP4 文件">任意路径…</button>
+          <button id="openCustomPathBtn" class="btn btn-ghost btn-sm" data-i18n="customPathBtn" title="打开任意项目目录或 MP4 文件">任意路径…</button>
         </div>
 
         <div class="selector-group">
-          <label class="field-label" for="videoSelect">成片</label>
+          <label class="field-label" for="videoSelect" data-i18n="video">成片</label>
           <select id="videoSelect" class="select select-video"></select>
         </div>
 
         <div class="selector-group" id="timelineSelectWrap" style="display:none;">
-          <label class="field-label" for="timelineSelect">时间轴</label>
+          <label class="field-label" for="timelineSelect" data-i18n="timeline">时间轴</label>
           <select id="timelineSelect" class="select select-timeline"></select>
         </div>
 
-        <button id="reloadProjectBtn" class="btn btn-ghost btn-sm" title="重新扫描当前项目成片与标记">刷新</button>
+        <button id="reloadProjectBtn" class="btn btn-ghost btn-sm" data-i18n="reload" title="重新扫描当前项目成片与标记">刷新</button>
       </div>
 
       <div class="topbar-right">
+        <button id="langToggleBtn" class="btn btn-ghost btn-sm mono" title="Switch Language / 切换语言">EN</button>
         <button id="copyAllAiBtn" class="btn btn-primary" disabled>
           <span class="btn-icon">📋</span>
           <span id="copyAllAiLabel">一键复制给 AI（0 条待处理）</span>
@@ -52,8 +53,8 @@
             <video id="videoPlayer" playsinline preload="metadata"></video>
             <canvas id="overlayCanvas"></canvas>
             <div class="stage-empty" id="stageEmpty">
-              <div class="stage-empty-title">请选择项目或输入 MP4 路径</div>
-              <div class="stage-empty-sub">在视频画面上拖拽可画红框，单击可标点，直接提交可按当前帧打标</div>
+              <div class="stage-empty-title" data-i18n="emptyTitle">请选择项目或输入 MP4 路径</div>
+              <div class="stage-empty-sub" data-i18n="emptySub">在视频画面上拖拽可画红框，单击可标点，直接提交可按当前帧打标</div>
             </div>
             <div class="coord-hud" id="coordHud" style="display:none;"></div>
           </div>
@@ -111,7 +112,7 @@
               </label>
 
               <label class="mini-control" title="播放倍速">
-                <span>倍速</span>
+                <span data-i18n="speed">倍速</span>
                 <select id="speedSelect" class="select select-xs">
                   <option value="0.5">0.5x</option>
                   <option value="1" selected>1.0x</option>
@@ -121,12 +122,12 @@
               </label>
 
               <label class="mini-control" title="安全区参考线">
-                <span>安全区</span>
+                <span data-i18n="safeArea">安全区</span>
                 <select id="safeAreaSelect" class="select select-xs">
-                  <option value="none">无</option>
-                  <option value="16x9">16:9 安全区</option>
-                  <option value="9x16">9:16 竖屏安全区</option>
-                  <option value="thirds">三分线网格</option>
+                  <option value="none" data-i18n="safeNone">无</option>
+                  <option value="16x9" data-i18n="safe16x9">16:9 安全区</option>
+                  <option value="9x16" data-i18n="safe9x16">9:16 竖屏安全区</option>
+                  <option value="thirds" data-i18n="safeThirds">三分线网格</option>
                 </select>
               </label>
 
@@ -146,8 +147,8 @@
           <div class="composer-header">
             <span class="panel-title" id="composerTitle">新增审片标记</span>
             <div class="composer-header-actions">
-              <button id="clearDraftBtn" class="btn btn-ghost btn-xs" style="display:none;">清除选区</button>
-              <button id="cancelEditBtn" class="btn btn-ghost btn-xs" style="display:none;">取消编辑</button>
+              <button id="clearDraftBtn" class="btn btn-ghost btn-xs" style="display:none;" data-i18n="clearRegion">清除选区</button>
+              <button id="cancelEditBtn" class="btn btn-ghost btn-xs" style="display:none;" data-i18n="cancelEdit">取消编辑</button>
             </div>
           </div>
 
@@ -158,11 +159,11 @@
 
           <div class="end-time-row">
             <label class="end-time-label">
-              <span>结束时间(可选)</span>
+              <span data-i18n="endTimeOptional">结束时间(可选)</span>
               <input id="endTimeInput" type="number" step="0.01" min="0" placeholder="秒" class="input input-xs mono" />
             </label>
-            <button id="setEndTimeBtn" class="btn btn-ghost btn-xs" title="用当前播放时间作为结束点">设为当前时间</button>
-            <button id="clearEndTimeBtn" class="btn btn-ghost btn-xs" title="清除结束时间">清空</button>
+            <button id="setEndTimeBtn" class="btn btn-ghost btn-xs" data-i18n="setCurrentTime" title="用当前播放时间作为结束点">设为当前时间</button>
+            <button id="clearEndTimeBtn" class="btn btn-ghost btn-xs" data-i18n="clear" title="清除结束时间">清空</button>
           </div>
 
           <div class="category-pills" id="categoryPills">
@@ -183,7 +184,7 @@
           ></textarea>
 
           <div class="composer-footer">
-            <span class="shortcut-hint">拖拽画框 · 单击标点 · Ctrl+Enter 提交</span>
+            <span class="shortcut-hint" data-i18n="shortcutHint">拖拽画框 · 单击标点 · Ctrl+Enter 提交</span>
             <button id="submitMarkerBtn" class="btn btn-danger btn-sm">保存标记</button>
           </div>
         </div>
@@ -191,12 +192,12 @@
         <!-- Markers List Header -->
         <div class="markers-toolbar">
           <div class="filter-tabs" id="filterTabs">
-            <button class="filter-tab active" data-filter="all">全部 <span id="countAll">0</span></button>
-            <button class="filter-tab" data-filter="open">待处理 <span id="countOpen">0</span></button>
-            <button class="filter-tab" data-filter="resolved">已解决 <span id="countResolved">0</span></button>
+            <button class="filter-tab active" data-filter="all"><span class="tab-label" data-i18n="filterAll">全部</span> <span id="countAll">0</span></button>
+            <button class="filter-tab" data-filter="open"><span class="tab-label" data-i18n="filterOpen">待处理</span> <span id="countOpen">0</span></button>
+            <button class="filter-tab" data-filter="resolved"><span class="tab-label" data-i18n="filterResolved">已解决</span> <span id="countResolved">0</span></button>
           </div>
           <div class="markers-toolbar-right">
-            <button id="refreshMarkersBtn" class="btn btn-ghost btn-xs" title="立即从磁盘刷新 markers.json">刷新状态</button>
+            <button id="refreshMarkersBtn" class="btn btn-ghost btn-xs" data-i18n="refreshStatus" title="立即从磁盘刷新 markers.json">刷新状态</button>
           </div>
         </div>
 
@@ -218,16 +219,16 @@
   <div class="modal-backdrop" id="customPathModal" style="display:none;">
     <div class="modal-card">
       <div class="modal-header">
-        <span>打开任意项目目录或 MP4 文件</span>
+        <span data-i18n="modalPathTitle">打开任意项目目录或 MP4 文件</span>
         <button id="closeCustomPathBtn" class="btn btn-ghost btn-xs">✕</button>
       </div>
       <div class="modal-body">
-        <p class="modal-desc">输入本地项目目录路径（如 <code>D:\ai-video-projects\projects\60-sky-blue-showreel-16x9</code>）或直接输入任意 <code>.mp4</code> 文件路径：</p>
+        <p class="modal-desc" id="modalPathDesc">输入本地项目目录路径或直接输入任意 <code>.mp4</code> 文件路径：</p>
         <input id="customPathInput" type="text" class="input input-full mono" placeholder="D:\path\to\project 或 D:\path\to\video.mp4" />
       </div>
       <div class="modal-footer">
-        <button id="cancelCustomPathBtn" class="btn btn-ghost btn-sm">取消</button>
-        <button id="confirmCustomPathBtn" class="btn btn-primary btn-sm">打开</button>
+        <button id="cancelCustomPathBtn" class="btn btn-ghost btn-sm" data-i18n="cancel">取消</button>
+        <button id="confirmCustomPathBtn" class="btn btn-primary btn-sm" data-i18n="open">打开</button>
       </div>
     </div>
   </div>
@@ -238,8 +239,8 @@
       <div class="modal-header">
         <span id="lightboxTitle">截图预览</span>
         <div class="lightbox-actions">
-          <button id="lightboxAnnotatedBtn" class="btn btn-xs btn-primary">标注图</button>
-          <button id="lightboxCleanBtn" class="btn btn-xs btn-ghost">原图</button>
+          <button id="lightboxAnnotatedBtn" class="btn btn-xs btn-primary" data-i18n="annotatedShot">标注图</button>
+          <button id="lightboxCleanBtn" class="btn btn-xs btn-ghost" data-i18n="cleanShot">原图</button>
           <button id="closeLightboxBtn" class="btn btn-ghost btn-xs">✕</button>
         </div>
       </div>
