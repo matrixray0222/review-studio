@@ -32,7 +32,7 @@ Review Studio 位于 `D:\ai-video-projects\tools\review-studio`，默认监听 `
 
 1. 读取 `<项目目录>\.review\markers.json` 查看全部 `status: "open"` 的标记。
 2. 对每条待处理标记，用 `read_file` 查看其 `annotatedShot`（带红框与编号的标注截图），必要时对照 `cleanShot`，结合 `timeSec`、`frame`、`segmentId`、`regionPx` 和 `comment` 精准定位问题。
-3. 修改对应项目的代码/素材并重新渲染成片。
+3. 修改对应项目的代码/素材并重新渲染成片：**审片/修改阶段默认先渲染 `720p 30fps` 快速审片版**（横屏 `1280×720` / 竖屏 `720×1280`，速度提升 3–4 倍，Review Studio 的归一化坐标与 1080p 完全对应）；**严禁在审片期直接跑 `1080p 60fps`**，等用户明确确认全部没问题后，再渲染最终 **`1080p 60fps`** 终版。
 4. 修复完成后，用 CLI 或直接编辑 `markers.json` 将对应条目标记为 `resolved` 并填写简洁的 `resolutionNote`：
    ```powershell
    node 'D:\ai-video-projects\tools\review-studio\cli.js' resolve '<项目目录>' M001 '已上移40px并重新渲染'
