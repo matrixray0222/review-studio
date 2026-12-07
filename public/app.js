@@ -37,7 +37,7 @@
       editMarker: (id) => `编辑标记 ${id}`,
       annotateModeOff: '画面标注',
       annotateModeOn: '标注中 (点击退出)',
-      inlineNotePlaceholder: '输入此处的修改意见… (Ctrl+Enter保存)',
+      inlineNotePlaceholder: '输入修改意见… (Enter 保存)',
       undoRegion: '撤销上个',
       clearRegion: '清除全部',
       cancelEdit: '取消编辑',
@@ -136,7 +136,7 @@
       editMarker: (id) => `Edit Marker ${id}`,
       annotateModeOff: 'Annotate',
       annotateModeOn: 'Annotating (Click to exit)',
-      inlineNotePlaceholder: 'Note for this area… (Ctrl+Enter to save)',
+      inlineNotePlaceholder: 'Note for this area… (Enter to save)',
       undoRegion: 'Undo Last',
       clearRegion: 'Clear All',
       cancelEdit: 'Cancel Edit',
@@ -1031,10 +1031,11 @@
         updateComposerMeta();
       });
       input.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        if (e.isComposing) return;
+        if (e.key === 'Enter') {
           e.preventDefault();
           submitMarker();
-        } else if (e.key === 'Enter' || e.key === 'Escape') {
+        } else if (e.key === 'Escape') {
           e.preventDefault();
           input.blur();
         }
