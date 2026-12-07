@@ -42,6 +42,9 @@ When iterating on AI-generated / code-rendered videos, describing visual tweaks 
   PORT=4310 PROJECTS_ROOT=/path/to/your/projects node server.js
   ```
 
+> [!TIP]
+> **Use an external browser (Chrome / Edge / Safari) for reviewing.** Avoid opening Review Studio inside an IDE's built-in browser pane (for example, Antigravity Desktop's built-in browser tab). Playing or closing audio/video tabs in Antigravity's built-in browser can trigger a client-side Electron exception popup (`TypeError: Cannot read properties of undefined (reading 'isDestroyed') at WcvBrowserRegistry.isTabEffectivelyAudible`). Copying `http://127.0.0.1:4310/?project=...` into Chrome or Edge avoids this completely.
+
 ## CLI (for AI Agents & Terminal)
 
 ```bash
@@ -103,6 +106,10 @@ This repo ships with [skills/review-studio/SKILL.md](skills/review-studio/SKILL.
   ```bash
   PORT=4310 PROJECTS_ROOT=/path/to/your/projects node server.js
   ```
+
+> [!TIP]
+> **避坑提示：请使用系统外部浏览器（Chrome / Edge 等）打开审片台，不要在 IDE 内置浏览器中直接播放视频。**
+> 例如在 Antigravity 客户端的内置浏览器标签页里直接打开 Review Studio 播放带声音的视频、或关闭播放过视频的内置标签页时，可能会触发客户端自身的 Electron 弹窗报错（`TypeError: Cannot read properties of undefined (reading 'isDestroyed') at WcvBrowserRegistry.isTabEffectivelyAudible`）。将 `http://127.0.0.1:4310/?project=...` 复制到 Chrome / Edge 中打开，或直接双击 `start-studio.bat` 用系统浏览器打开即可彻底避开。
 
 ### CLI 命令
 
