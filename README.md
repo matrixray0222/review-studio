@@ -36,7 +36,11 @@ When iterating on AI-generated / code-rendered videos, describing visual tweaks 
 
 ### Run
 - **Windows**: Double-click `start-studio.bat` (launches detached in the background and opens http://127.0.0.1:4310; if already running, opens the browser without spawning duplicates).
-- **CLI (macOS / Linux / Windows)**:
+- **macOS / Linux**:
+  ```bash
+  bash start-studio.sh
+  ```
+- **CLI (any OS)**:
   ```bash
   # Optional: customize port and default projects root
   PORT=4310 PROJECTS_ROOT=/path/to/your/projects node server.js
@@ -62,19 +66,39 @@ node cli.js reopen <projectDir> M001
 node cli.js delete <projectDir> M001
 ```
 
-## Use as an AI Agent Skill
+## Works with Most AI Coding Agents
 
-This repo ships with [skills/review-studio/SKILL.md](skills/review-studio/SKILL.md). Register `skills/` in your agent's `skills.json` (e.g. `~/.gemini/config/skills.json`) to launch Review Studio and run the review-fix loop with a single sentence:
+Review Studio uses plain local files (`.review/markers.json` + PNG screenshots) and a zero-dependency CLI (`cli.js`), so it works with **Claude Code, Cursor, OpenAI Codex CLI, Antigravity, Gemini CLI, Windsurf, OpenCode, Amp**, and any agent that can read images and run shell commands.
 
-```json
-{
-  "entries": [
-    {
-      "path": "/path/to/review-studio/skills"
-    }
-  ]
-}
+### Option A: One-command Skill Installer (Recommended)
+Run the zero-dependency installer to auto-detect all installed AI agents on your machine and link [skills/review-studio/SKILL.md](skills/review-studio/SKILL.md):
+
+```bash
+# Auto-detect installed agents (Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Antigravity, ~/.agents)
+node install-skill.mjs
+
+# Or install for specific targets / all targets
+node install-skill.mjs --targets=claude,cursor,codex,agents
+node install-skill.mjs --all
 ```
+
+Or via the universal `skills` CLI:
+```bash
+npx skills add matrixray0222/review-studio
+```
+
+| Agent | Skill Location | Supported by `install-skill.mjs` |
+| --- | --- | --- |
+| **Claude Code** | `~/.claude/skills/review-studio` | `--targets=claude` |
+| **Cursor** | `~/.cursor/skills/review-studio` | `--targets=cursor` |
+| **OpenAI Codex CLI** | `~/.codex/skills/review-studio` | `--targets=codex` |
+| **Antigravity** | `~/.gemini/config/skills.json` | `--targets=antigravity` |
+| **Gemini CLI** | `~/.gemini/skills/review-studio` | `--targets=gemini` |
+| **Windsurf** | `~/.codeium/windsurf/skills/review-studio` | `--targets=windsurf` |
+| **Universal (`~/.agents`)** | `~/.agents/skills/review-studio` (OpenCode, Amp, Codex, Antigravity) | `--targets=agents` |
+
+### Option B: Zero-Config Prompt Paste (Any Agent)
+Even without installing the skill, clicking **Copy to AI** in Review Studio copies a self-contained prompt with the exact `markers.json` path, annotated screenshot paths, and `node cli.js resolve` command — paste it into any AI agent chat and it works immediately.
 
 ---
 
@@ -102,7 +126,8 @@ This repo ships with [skills/review-studio/SKILL.md](skills/review-studio/SKILL.
 ### 快速启动
 
 - **Windows**：双击 `start-studio.bat`，自动后台常驻并打开 http://127.0.0.1:4310
-- **命令行（Windows / macOS / Linux）**：
+- **macOS / Linux**：`bash start-studio.sh`
+- **命令行（全平台）**：
   ```bash
   PORT=4310 PROJECTS_ROOT=/path/to/your/projects node server.js
   ```
@@ -121,9 +146,25 @@ node cli.js reopen <projectDir> M001
 node cli.js delete <projectDir> M001
 ```
 
-### 作为 AI Agent Skill 使用
+### 适配主流 AI Agents（Claude Code / Cursor / Codex / Antigravity / Gemini CLI / Windsurf / OpenCode 等）
 
-仓库内置 [skills/review-studio/SKILL.md](skills/review-studio/SKILL.md)，将 `skills/` 目录注册到 `~/.gemini/config/skills.json` 后，在任意对话里说一句「打开审片台」即可自动常驻拉起，粘贴修改清单即可自动读图修片并回写状态。
+Review Studio 基于纯本地文件（`.review/markers.json` + 标注 PNG）和零依赖 `cli.js`，**不绑定任何特定平台**，支持两种接入方式：
+
+1. **一键安装 Skill（推荐，自动识别本机已装的 Agent）**：
+   ```bash
+   # 自动检测本机已安装的 Agent 目录并建立软链接/目录联接
+   node install-skill.mjs
+
+   # 或按需指定目标 / 全量安装
+   node install-skill.mjs --targets=claude,cursor,codex,agents
+   node install-skill.mjs --all
+   ```
+   也支持使用通用 Skills CLI 安装：
+   ```bash
+   npx skills add matrixray0222/review-studio
+   ```
+   自动支持：`Claude Code`（`~/.claude/skills`）、`Cursor`（`~/.cursor/skills`）、`Codex`（`~/.codex/skills`）、`Antigravity`（`~/.gemini/config/skills.json`）、`Gemini CLI`（`~/.gemini/skills`）、`Windsurf`（`~/.codeium/windsurf/skills`）以及通用 `~/.agents/skills`。安装后在任意 Agent 中说一句「打开审片台」即可自动常驻拉起。
+2. **零配置直接粘贴（任何 Agent 通用）**：不装 Skill 也能用——在审片台点「一键复制给 AI」，把包含标注截图路径和 `cli.js resolve` 命令的提示词粘贴进任意 AI 对话框即可。
 
 ## License
 
