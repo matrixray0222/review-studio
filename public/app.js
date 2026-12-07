@@ -827,6 +827,14 @@
     ctx.restore();
   }
 
+  function isMarkerAtCurrentTime(m, nowT) {
+    const tol = Math.max(0.06, 1.5 / (state.fps || 60));
+    if (m.endTimeSec !== null && m.endTimeSec !== undefined && m.endTimeSec > m.timeSec) {
+      return nowT >= m.timeSec - tol && nowT <= m.endTimeSec + tol;
+    }
+    return Math.abs(nowT - m.timeSec) <= tol;
+  }
+
   function renderOverlay() {
     const ctx = el.canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
@@ -842,17 +850,16 @@
 
     drawSafeArea(ctx, w, h, vw, vh);
 
-    // Draw selected marker if near current time (or always when selected)
-    if (state.selectedMarkerId) {
-      const m = state.markers.find((x) => x.id === state.selectedMarkerId);
-      if (m) {
-        const color = m.status === 'resolved' ? '#22c55e' : '#ef4444';
-        const shapes = Array.isArray(m.annotations) && m.annotations.length > 0 ? m.annotations : [m];
-        shapes.forEach((shape, idx) => {
-          const lbl = shapes.length > 1 ? `${m.id} #${idx + 1}` : m.id;
-          drawAnnotationShape(ctx, w, h, shape, lbl, color, false);
-        });
-      }
+    // Only draw saved markers that belong to the current frame (or active time range)
+    const nowT = el.video.currentTime || 0;
+    for (const m of state.markers) {
+      if (!isMarkerAtCurrentTime(m, nowT)) continue;
+      const color = m.status === 'resolved' ? '#22c55e' : '#ef4444';
+      const shapes = Array.isArray(m.annotations) && m.annotations.length > 0 ? m.annotations : [m];
+      shapes.forEach((shape, idx) => {
+        const lbl = shapes.length > 1 ? `${m.id} #${idx + 1}` : m.id;
+        drawAnnotationShape(ctx, w, h, shape, lbl, color, false);
+      });
     }
 
     // Draw existing draft annotations on current frame (inline popover shows the badge/input above each box)
@@ -1292,6 +1299,7 @@
     el.playPauseBtn.textContent = el.video.paused ? '▶' : '⏸';
     updateSubtitleBar();
     updateComposerMeta();
+    renderOverlay();
   }
 
   function stepFrames(deltaFrames) {
