@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review Studio · 本地视频审片打标台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-dot" id="healthDot" title="服务在线"></span>
+          <span class="brand-title">Review Studio</span>
+        </div>
+
+        <div class="selector-group">
+          <label class="field-label" for="projectSelect">项目</label>
+          <select id="projectSelect" class="select select-project"></select>
+          <button id="openCustomPathBtn" class="btn btn-ghost btn-sm" title="打开任意项目目录或 MP4 文件">任意路径…</button>
+        </div>
+
+        <div class="selector-group">
+          <label class="field-label" for="videoSelect">成片</label>
+          <select id="videoSelect" class="select select-video"></select>
+        </div>
+
+        <div class="selector-group" id="timelineSelectWrap" style="display:none;">
+          <label class="field-label" for="timelineSelect">时间轴</label>
+          <select id="timelineSelect" class="select select-timeline"></select>
+        </div>
+
+        <button id="reloadProjectBtn" class="btn btn-ghost btn-sm" title="重新扫描当前项目成片与标记">刷新</button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="copyAllAiBtn" class="btn btn-primary" disabled>
+          <span class="btn-icon">📋</span>
+          <span id="copyAllAiLabel">一键复制给 AI（0 条待处理）</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left: Video Stage + Subtitle + Transport -->
+      <section class="stage-pane">
+        <div class="stage-viewport" id="stageViewport">
+          <div class="stage-media-box" id="stageMediaBox">
+            <video id="videoPlayer" playsinline preload="metadata"></video>
+            <canvas id="overlayCanvas"></canvas>
+            <div class="stage-empty" id="stageEmpty">
+              <div class="stage-empty-title">请选择项目或输入 MP4 路径</div>
+              <div class="stage-empty-sub">在视频画面上拖拽可画红框，单击可标点，直接提交可按当前帧打标</div>
+            </div>
+            <div class="coord-hud" id="coordHud" style="display:none;"></div>
+          </div>
+        </div>
+
+        <!-- Subtitle / Segment Bar -->
+        <div class="subtitle-bar" id="subtitleBar">
+          <div class="sub-nav">
+            <button id="prevSegBtn" class="btn btn-ghost btn-xs" title="上一段">‹</button>
+            <span class="seg-badge" id="currentSegBadge">--</span>
+            <span class="shot-badge" id="currentShotBadge" style="display:none;"></span>
+            <button id="nextSegBtn" class="btn btn-ghost btn-xs" title="下一段">›</button>
+          </div>
+          <div class="sub-text" id="currentSubText">未检测到时间轴字幕（仍可正常审片打标）</div>
+          <div class="sub-time" id="currentSegTime"></div>
+        </div>
+
+        <!-- Scrubber & Transport Controls -->
+        <div class="transport-panel">
+          <div class="scrubber-wrap" id="scrubberWrap">
+            <div class="scrubber-track" id="scrubberTrack">
+              <div class="scrubber-segments" id="scrubberSegments"></div>
+              <div class="scrubber-progress" id="scrubberProgress"></div>
+              <div class="scrubber-pins" id="scrubberPins"></div>
+              <div class="scrubber-thumb" id="scrubberThumb"></div>
+            </div>
+            <div class="scrubber-hover-tip" id="scrubberTip" style="display:none;"></div>
+          </div>
+
+          <div class="controls-row">
+            <div class="controls-left">
+              <button id="playPauseBtn" class="btn btn-icon-only" title="播放 / 暂停 (Space)">▶</button>
+              <button id="stepBack10Btn" class="btn btn-ghost btn-xs" title="后退 10 帧 (Shift+←)">-10f</button>
+              <button id="stepBack1Btn" class="btn btn-ghost btn-xs" title="上一帧 (←)">-1f</button>
+              <button id="stepFwd1Btn" class="btn btn-ghost btn-xs" title="下一帧 (→)">+1f</button>
+              <button id="stepFwd10Btn" class="btn btn-ghost btn-xs" title="前进 10 帧 (Shift+→)">+10f</button>
+
+              <div class="timecode-box">
+                <span id="timecodeNow" class="mono">00:00.00</span>
+                <span class="dim">/</span>
+                <span id="timecodeTotal" class="mono dim">00:00.00</span>
+                <span class="frame-pill mono" id="frameCounter">第 0 帧</span>
+              </div>
+            </div>
+
+            <div class="controls-right">
+              <label class="mini-control" title="帧率 (自动从时间轴识别)">
+                <span>FPS</span>
+                <select id="fpsSelect" class="select select-xs">
+                  <option value="60">60</option>
+                  <option value="30">30</option>
+                  <option value="25">25</option>
+                  <option value="24">24</option>
+                </select>
+              </label>
+
+              <label class="mini-control" title="播放倍速">
+                <span>倍速</span>
+                <select id="speedSelect" class="select select-xs">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2.0x</option>
+                </select>
+              </label>
+
+              <label class="mini-control" title="安全区参考线">
+                <span>安全区</span>
+                <select id="safeAreaSelect" class="select select-xs">
+                  <option value="none">无</option>
+                  <option value="16x9">16:9 安全区</option>
+                  <option value="9x16">9:16 竖屏安全区</option>
+                  <option value="thirds">三分线网格</option>
+                </select>
+              </label>
+
+              <div class="volume-control">
+                <button id="muteBtn" class="btn btn-ghost btn-xs" title="静音">🔊</button>
+                <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Annotation Composer + Marker List -->
+      <aside class="sidebar-pane">
+        <!-- Composer Card -->
+        <div class="composer-card">
+          <div class="composer-header">
+            <span class="panel-title" id="composerTitle">新增审片标记</span>
+            <div class="composer-header-actions">
+              <button id="clearDraftBtn" class="btn btn-ghost btn-xs" style="display:none;">清除选区</button>
+              <button id="cancelEditBtn" class="btn btn-ghost btn-xs" style="display:none;">取消编辑</button>
+            </div>
+          </div>
+
+          <div class="composer-meta">
+            <div class="meta-chip mono" id="draftTimeChip">00:00.00 · 第0帧</div>
+            <div class="meta-chip" id="draftRegionChip">全画幅（可在视频上拖拽画框或单击标点）</div>
+          </div>
+
+          <div class="end-time-row">
+            <label class="end-time-label">
+              <span>结束时间(可选)</span>
+              <input id="endTimeInput" type="number" step="0.01" min="0" placeholder="秒" class="input input-xs mono" />
+            </label>
+            <button id="setEndTimeBtn" class="btn btn-ghost btn-xs" title="用当前播放时间作为结束点">设为当前时间</button>
+            <button id="clearEndTimeBtn" class="btn btn-ghost btn-xs" title="清除结束时间">清空</button>
+          </div>
+
+          <div class="category-pills" id="categoryPills">
+            <button type="button" class="cat-pill active" data-cat="布局/叠字">布局/叠字</button>
+            <button type="button" class="cat-pill" data-cat="动画/节奏">动画/节奏</button>
+            <button type="button" class="cat-pill" data-cat="画面重做">画面重做</button>
+            <button type="button" class="cat-pill" data-cat="字幕/文案">字幕/文案</button>
+            <button type="button" class="cat-pill" data-cat="音频/BGM">音频/BGM</button>
+            <button type="button" class="cat-pill" data-cat="配色/字体">配色/字体</button>
+            <button type="button" class="cat-pill" data-cat="其他">其他</button>
+          </div>
+
+          <textarea
+            id="commentInput"
+            class="comment-textarea"
+            rows="3"
+            placeholder="输入修改意见…（Ctrl+Enter 快速提交并自动抓帧保存 clean + annotated 截图）"
+          ></textarea>
+
+          <div class="composer-footer">
+            <span class="shortcut-hint">拖拽画框 · 单击标点 · Ctrl+Enter 提交</span>
+            <button id="submitMarkerBtn" class="btn btn-danger btn-sm">保存标记</button>
+          </div>
+        </div>
+
+        <!-- Markers List Header -->
+        <div class="markers-toolbar">
+          <div class="filter-tabs" id="filterTabs">
+            <button class="filter-tab active" data-filter="all">全部 <span id="countAll">0</span></button>
+            <button class="filter-tab" data-filter="open">待处理 <span id="countOpen">0</span></button>
+            <button class="filter-tab" data-filter="resolved">已解决 <span id="countResolved">0</span></button>
+          </div>
+          <div class="markers-toolbar-right">
+            <button id="refreshMarkersBtn" class="btn btn-ghost btn-xs" title="立即从磁盘刷新 markers.json">刷新状态</button>
+          </div>
+        </div>
+
+        <!-- Markers List -->
+        <div class="markers-list" id="markersList">
+          <div class="markers-empty">暂无审片标记。暂停到问题帧，画框或直接输入意见即可创建。</div>
+        </div>
+
+        <div class="sidebar-bottom-bar">
+          <button id="copyAllAiBtnBottom" class="btn btn-primary btn-block" disabled>
+            一键复制给 AI（0 条待处理）
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Custom Path Modal -->
+  <div class="modal-backdrop" id="customPathModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>打开任意项目目录或 MP4 文件</span>
+        <button id="closeCustomPathBtn" class="btn btn-ghost btn-xs">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">输入本地项目目录路径（如 <code>D:\ai-video-projects\projects\60-sky-blue-showreel-16x9</code>）或直接输入任意 <code>.mp4</code> 文件路径：</p>
+        <input id="customPathInput" type="text" class="input input-full mono" placeholder="D:\path\to\project 或 D:\path\to\video.mp4" />
+      </div>
+      <div class="modal-footer">
+        <button id="cancelCustomPathBtn" class="btn btn-ghost btn-sm">取消</button>
+        <button id="confirmCustomPathBtn" class="btn btn-primary btn-sm">打开</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for Shot Preview -->
+  <div class="modal-backdrop" id="lightboxModal" style="display:none;">
+    <div class="modal-card modal-lightbox">
+      <div class="modal-header">
+        <span id="lightboxTitle">截图预览</span>
+        <div class="lightbox-actions">
+          <button id="lightboxAnnotatedBtn" class="btn btn-xs btn-primary">标注图</button>
+          <button id="lightboxCleanBtn" class="btn btn-xs btn-ghost">原图</button>
+          <button id="closeLightboxBtn" class="btn btn-ghost btn-xs">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" alt="marker shot" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

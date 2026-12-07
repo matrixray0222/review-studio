@@ -1,0 +1,12 @@
+# Runtime logs
+studio.log
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Optional dependencies / IDE
+node_modules/
+.vscode/
+.idea/
