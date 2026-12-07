@@ -52,6 +52,7 @@
           <div class="stage-media-box" id="stageMediaBox">
             <video id="videoPlayer" playsinline preload="metadata"></video>
             <canvas id="overlayCanvas"></canvas>
+            <div class="inline-notes-layer" id="inlineNotesLayer"></div>
             <div class="stage-empty" id="stageEmpty">
               <div class="stage-empty-title" data-i18n="emptyTitle">请选择项目或输入 MP4 路径</div>
               <div class="stage-empty-sub" data-i18n="emptySub">在视频画面上拖拽可画红框，单击可标点，直接提交可按当前帧打标</div>
@@ -87,6 +88,10 @@
           <div class="controls-row">
             <div class="controls-left">
               <button id="playPauseBtn" class="btn btn-icon-only" title="播放 / 暂停 (Space)">▶</button>
+              <button id="annotateModeBtn" class="btn btn-ghost btn-xs" title="开启/关闭画面画框标注模式 (A)">
+                <span>✏️</span>
+                <span id="annotateModeLabel" data-i18n="annotateModeOff">画面标注</span>
+              </button>
               <button id="stepBack10Btn" class="btn btn-ghost btn-xs" title="后退 10 帧 (Shift+←)">-10f</button>
               <button id="stepBack1Btn" class="btn btn-ghost btn-xs" title="上一帧 (←)">-1f</button>
               <button id="stepFwd1Btn" class="btn btn-ghost btn-xs" title="下一帧 (→)">+1f</button>

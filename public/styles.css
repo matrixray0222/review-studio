@@ -279,9 +279,86 @@ html, body {
 
 #overlayCanvas {
   position: absolute;
-  cursor: crosshair;
+  cursor: pointer;
   z-index: 5;
   display: none;
+}
+
+#overlayCanvas.annotating {
+  cursor: crosshair;
+}
+
+.inline-notes-layer {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  display: none;
+}
+
+.inline-note-popover {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 19, 28, 0.94);
+  border: 1.5px solid var(--danger);
+  border-radius: 6px;
+  padding: 3px 5px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  min-width: 210px;
+  max-width: 300px;
+}
+
+.inline-note-badge {
+  background: var(--danger);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.inline-note-input {
+  flex: 1;
+  min-width: 120px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  padding: 2px 3px;
+  user-select: text;
+}
+
+.inline-note-input::placeholder {
+  color: var(--text-2);
+}
+
+.inline-note-del {
+  background: transparent;
+  border: none;
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.inline-note-del:hover {
+  color: #fff;
+  background: rgba(239, 68, 68, 0.35);
+}
+
+.btn-annotate-active {
+  background: var(--danger) !important;
+  border-color: var(--danger) !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
 }
 
 .stage-empty {
