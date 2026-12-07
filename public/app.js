@@ -35,7 +35,8 @@
       safeVertRight: '右侧避让 x<=920',
       newMarker: '新增审片标记',
       editMarker: (id) => `编辑标记 ${id}`,
-      clearRegion: '清除选区',
+      undoRegion: '撤销上个',
+      clearRegion: '清除全部',
       cancelEdit: '取消编辑',
       endTimeOptional: '结束时间(可选)',
       endTimePlaceholder: '秒',
@@ -54,9 +55,11 @@
       boxHud: (x1, x2, y1, y2) => `框选 x:${x1}..${x2}, y:${y1}..${y2} (${x2 - x1}×${y2 - y1})`,
       draftBox: (x1, x2, y1, y2, w, h) => `框选区域 x:${x1}..${x2}, y:${y1}..${y2} (${w}×${h})`,
       draftPoint: (x, y) => `画面标点 (x:${x}, y:${y})`,
-      draftFull: '全画幅（可在视频上拖拽画框或单击标点）',
+      draftMulti: (n, summary) => `已标 ${n} 处（可继续画框/标点）：${summary}`,
+      draftFull: '全画幅（拖拽画框或单击标点，支持同帧连续标多处）',
       locRegion: (x1, x2, y1, y2) => `区域(x:${x1}..${x2}, y:${y1}..${y2})`,
       locPoint: (x, y) => `标点(x:${x}, y:${y})`,
+      locMulti: (n, summary) => `多处(${n}): ${summary}`,
       locFull: '全画幅',
       statusResolved: '✓ 已解决',
       statusOpen: '待处理',
@@ -128,7 +131,8 @@
       safeVertRight: 'Right UI avoid x<=920',
       newMarker: 'New Review Marker',
       editMarker: (id) => `Edit Marker ${id}`,
-      clearRegion: 'Clear Box',
+      undoRegion: 'Undo Last',
+      clearRegion: 'Clear All',
       cancelEdit: 'Cancel Edit',
       endTimeOptional: 'End time (opt)',
       endTimePlaceholder: 'sec',
@@ -147,9 +151,11 @@
       boxHud: (x1, x2, y1, y2) => `Box x:${x1}..${x2}, y:${y1}..${y2} (${x2 - x1}×${y2 - y1})`,
       draftBox: (x1, x2, y1, y2, w, h) => `Region x:${x1}..${x2}, y:${y1}..${y2} (${w}×${h})`,
       draftPoint: (x, y) => `Point (x:${x}, y:${y})`,
-      draftFull: 'Full frame (drag on video for box, or click to pin)',
+      draftMulti: (n, summary) => `${n} annotations (draw more or submit): ${summary}`,
+      draftFull: 'Full frame (drag box or click pin; multiple allowed on one frame)',
       locRegion: (x1, x2, y1, y2) => `Region(x:${x1}..${x2}, y:${y1}..${y2})`,
       locPoint: (x, y) => `Point(x:${x}, y:${y})`,
+      locMulti: (n, summary) => `${n} items: ${summary}`,
       locFull: 'Full frame',
       statusResolved: '✓ Resolved',
       statusOpen: 'Open',
@@ -211,8 +217,8 @@
     selectedMarkerId: null,
     editingMarkerId: null,
     selectedCategory: '布局/叠字',
-    // Draft annotation on canvas (in video native pixel coords + normalized)
-    draft: null, // { type: 'box'|'point', regionPx, regionNorm, pointPx, pointNorm }
+    // Draft annotations on canvas (array supporting multiple boxes/points per frame)
+    drafts: [], // Array<{ type: 'box'|'point', regionPx, regionNorm, pointPx, pointNorm }>
     isDrawing: false,
     drawStart: null, // { cx, cy } in canvas display coords
     drawCurrent: null,
@@ -272,6 +278,7 @@
     volumeSlider: $('volumeSlider'),
 
     composerTitle: $('composerTitle'),
+    undoDraftBtn: $('undoDraftBtn'),
     clearDraftBtn: $('clearDraftBtn'),
     cancelEditBtn: $('cancelEditBtn'),
     draftTimeChip: $('draftTimeChip'),
@@ -805,11 +812,24 @@
       const m = state.markers.find((x) => x.id === state.selectedMarkerId);
       if (m) {
         const color = m.status === 'resolved' ? '#22c55e' : '#ef4444';
-        drawAnnotationShape(ctx, w, h, m, m.id, color, false);
+        const shapes = Array.isArray(m.annotations) && m.annotations.length > 0 ? m.annotations : [m];
+        shapes.forEach((shape, idx) => {
+          const lbl = shapes.length > 1 ? `${m.id} #${idx + 1}` : m.id;
+          drawAnnotationShape(ctx, w, h, shape, lbl, color, false);
+        });
       }
     }
 
-    // Draw in-progress drag box
+    // Draw existing draft annotations on current frame
+    if (state.drafts.length > 0) {
+      const baseId = nextMarkerIdPreview();
+      state.drafts.forEach((ann, idx) => {
+        const lbl = state.drafts.length > 1 ? `${baseId} #${idx + 1}` : baseId;
+        drawAnnotationShape(ctx, w, h, ann, lbl, '#ef4444', true);
+      });
+    }
+
+    // Draw in-progress drag box on top
     if (state.isDrawing && state.drawStart && state.drawCurrent) {
       const x1 = Math.min(state.drawStart.cx, state.drawCurrent.cx);
       const y1 = Math.min(state.drawStart.cy, state.drawCurrent.cy);
@@ -823,8 +843,6 @@
       ctx.setLineDash([6, 4]);
       ctx.strokeRect(x1, y1, rw, rh);
       ctx.setLineDash([]);
-    } else if (state.draft) {
-      drawAnnotationShape(ctx, w, h, state.draft, nextMarkerIdPreview(), '#ef4444', true);
     }
 
     ctx.restore();
@@ -885,7 +903,7 @@
       const ry = Math.min(state.drawStart.cy, pt.cy) / pt.ch;
       const rw = Math.abs(pt.cx - state.drawStart.cx) / pt.cw;
       const rh = Math.abs(pt.cy - state.drawStart.cy) / pt.ch;
-      state.draft = {
+      state.drafts.push({
         type: 'box',
         regionNorm: {
           x: Number(rx.toFixed(4)),
@@ -901,11 +919,11 @@
         },
         pointNorm: null,
         pointPx: null,
-      };
+      });
     } else {
       const nx = pt.cx / pt.cw;
       const ny = pt.cy / pt.ch;
-      state.draft = {
+      state.drafts.push({
         type: 'point',
         regionNorm: null,
         regionPx: null,
@@ -917,7 +935,7 @@
           x: Math.round(nx * vw),
           y: Math.round(ny * vh),
         },
-      };
+      });
     }
 
     state.drawStart = null;
@@ -927,8 +945,23 @@
     el.commentInput.focus();
   });
 
+  el.canvas.addEventListener('contextmenu', (e) => {
+    if (state.drafts.length > 0) {
+      e.preventDefault();
+      undoLastDraft();
+    }
+  });
+
+  function undoLastDraft() {
+    if (state.drafts.length === 0) return;
+    state.drafts.pop();
+    updateComposerMeta();
+    renderOverlay();
+  }
+
   function clearDraft() {
-    state.draft = null;
+    state.drafts = [];
+    el.undoDraftBtn.style.display = 'none';
     el.clearDraftBtn.style.display = 'none';
     updateComposerMeta();
     renderOverlay();
@@ -953,49 +986,53 @@
     ctx.drawImage(el.video, 0, 0, cw, ch);
     const cleanImage = off.toDataURL('image/png');
 
-    // Draw bold annotation onto copy
-    if (state.draft && state.draft.regionNorm) {
-      const { x, y, w, h } = state.draft.regionNorm;
-      const rx = x * cw;
-      const ry = y * ch;
-      const rw = w * cw;
-      const rh = h * ch;
+    // Draw bold annotation(s) onto copy
+    if (state.drafts.length > 0) {
+      state.drafts.forEach((ann, idx) => {
+        const badge = state.drafts.length > 1 ? `${markerIdLabel} #${idx + 1}` : markerIdLabel;
+        if (ann.regionNorm) {
+          const { x, y, w, h } = ann.regionNorm;
+          const rx = x * cw;
+          const ry = y * ch;
+          const rw = w * cw;
+          const rh = h * ch;
 
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
-      ctx.fillRect(rx, ry, rw, rh);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+          ctx.fillRect(rx, ry, rw, rh);
 
-      ctx.strokeStyle = '#ff2b2b';
-      ctx.lineWidth = Math.max(4, Math.round(cw / 320));
-      ctx.strokeRect(rx, ry, rw, rh);
+          ctx.strokeStyle = '#ff2b2b';
+          ctx.lineWidth = Math.max(4, Math.round(cw / 320));
+          ctx.strokeRect(rx, ry, rw, rh);
 
-      drawShotBadge(ctx, rx, Math.max(42, ry - 8), markerIdLabel, cw);
-    } else if (state.draft && state.draft.pointNorm) {
-      const px = state.draft.pointNorm.x * cw;
-      const py = state.draft.pointNorm.y * ch;
-      const r = Math.max(20, Math.round(cw / 70));
+          drawShotBadge(ctx, rx, Math.max(42, ry - 8), badge, cw);
+        } else if (ann.pointNorm) {
+          const px = ann.pointNorm.x * cw;
+          const py = ann.pointNorm.y * ch;
+          const r = Math.max(20, Math.round(cw / 70));
 
-      ctx.strokeStyle = '#ff2b2b';
-      ctx.fillStyle = 'rgba(255, 43, 43, 0.25)';
-      ctx.lineWidth = Math.max(4, Math.round(cw / 320));
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+          ctx.strokeStyle = '#ff2b2b';
+          ctx.fillStyle = 'rgba(255, 43, 43, 0.25)';
+          ctx.lineWidth = Math.max(4, Math.round(cw / 320));
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
 
-      ctx.fillStyle = '#ff2b2b';
-      ctx.beginPath();
-      ctx.arc(px, py, Math.max(6, r / 3.5), 0, Math.PI * 2);
-      ctx.fill();
+          ctx.fillStyle = '#ff2b2b';
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(6, r / 3.5), 0, Math.PI * 2);
+          ctx.fill();
 
-      // Arrow pointing to target
-      const ax = px + r * 2.4;
-      const ay = py - r * 2.0;
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(px + r * 0.9, py - r * 0.7);
-      ctx.stroke();
+          const ax = px + r * 2.4;
+          const ay = py - r * 2.0;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(px + r * 0.9, py - r * 0.7);
+          ctx.stroke();
 
-      drawShotBadge(ctx, Math.min(cw - 120, px + r + 10), Math.max(42, py - r - 6), markerIdLabel, cw);
+          drawShotBadge(ctx, Math.min(cw - 140, px + r + 10), Math.max(42, py - r - 6), badge, cw);
+        }
+      });
     } else {
       // Full-frame marker badge in top-left
       drawShotBadge(ctx, 24, 62, `${markerIdLabel} · FULL FRAME`, cw);
@@ -1206,19 +1243,29 @@
     const segPart = match ? ` · ${match.seg.id}` : '';
     el.draftTimeChip.textContent = `${formatTimecode(t)} · ${tr('frameShort', frame)}${segPart}`;
 
-    if (state.draft && state.draft.regionPx) {
-      const r = state.draft.regionPx;
-      el.draftRegionChip.textContent = tr('draftBox', r.x, r.x + r.w, r.y, r.y + r.h, r.w, r.h);
+    if (state.drafts.length === 1) {
+      const d = state.drafts[0];
+      if (d.regionPx) {
+        const r = d.regionPx;
+        el.draftRegionChip.textContent = tr('draftBox', r.x, r.x + r.w, r.y, r.y + r.h, r.w, r.h);
+      } else if (d.pointPx) {
+        el.draftRegionChip.textContent = tr('draftPoint', d.pointPx.x, d.pointPx.y);
+      }
       el.draftRegionChip.classList.add('has-region');
+      el.undoDraftBtn.style.display = 'none';
       el.clearDraftBtn.style.display = 'inline-flex';
-    } else if (state.draft && state.draft.pointPx) {
-      const p = state.draft.pointPx;
-      el.draftRegionChip.textContent = tr('draftPoint', p.x, p.y);
+    } else if (state.drafts.length > 1) {
+      const summary = state.drafts
+        .map((d, idx) => `#${idx + 1} ${formatSingleShapeShort(d)}`)
+        .join(' · ');
+      el.draftRegionChip.textContent = tr('draftMulti', state.drafts.length, summary);
       el.draftRegionChip.classList.add('has-region');
+      el.undoDraftBtn.style.display = 'inline-flex';
       el.clearDraftBtn.style.display = 'inline-flex';
     } else {
       el.draftRegionChip.textContent = tr('draftFull');
       el.draftRegionChip.classList.remove('has-region');
+      el.undoDraftBtn.style.display = 'none';
       el.clearDraftBtn.style.display = 'none';
     }
   }
@@ -1287,7 +1334,7 @@
       return;
     }
 
-    if (!comment && !state.draft) {
+    if (!comment && state.drafts.length === 0) {
       showToast(tr('toastNeedInput'));
       el.commentInput.focus();
       return;
@@ -1301,6 +1348,7 @@
       const shots = captureShots(previewId);
       const t = el.video.currentTime || 0;
       const segMatch = findSegmentAt(t);
+      const first = state.drafts[0] || null;
 
       const payload = {
         projectDir: state.projectDir,
@@ -1315,11 +1363,13 @@
         segmentText: segMatch ? segMatch.seg.text : '',
         category: state.selectedCategory,
         comment,
-        annotationType: state.draft ? state.draft.type : 'frame',
-        regionPx: state.draft ? state.draft.regionPx : null,
-        regionNorm: state.draft ? state.draft.regionNorm : null,
-        pointPx: state.draft ? state.draft.pointPx : null,
-        pointNorm: state.draft ? state.draft.pointNorm : null,
+        annotationType:
+          state.drafts.length > 1 ? 'multi' : first ? first.type : 'frame',
+        annotations: state.drafts,
+        regionPx: first ? first.regionPx : null,
+        regionNorm: first ? first.regionNorm : null,
+        pointPx: first ? first.pointPx : null,
+        pointNorm: first ? first.pointNorm : null,
         cleanImage: shots.cleanImage,
         annotatedImage: shots.annotatedImage,
       };
@@ -1402,15 +1452,26 @@
     renderOverlay();
   }
 
-  function formatLocationShort(m) {
-    if (m.regionPx && m.regionPx.w > 0) {
-      const r = m.regionPx;
+  function formatSingleShapeShort(shape) {
+    if (shape.regionPx && shape.regionPx.w > 0) {
+      const r = shape.regionPx;
       return tr('locRegion', r.x, r.x + r.w, r.y, r.y + r.h);
     }
-    if (m.pointPx) {
-      return tr('locPoint', m.pointPx.x, m.pointPx.y);
+    if (shape.pointPx) {
+      return tr('locPoint', shape.pointPx.x, shape.pointPx.y);
     }
     return tr('locFull');
+  }
+
+  function formatLocationShort(m) {
+    if (Array.isArray(m.annotations) && m.annotations.length > 1) {
+      const summary = m.annotations.map((a, i) => `#${i + 1} ${formatSingleShapeShort(a)}`).join('; ');
+      return tr('locMulti', m.annotations.length, summary);
+    }
+    if (Array.isArray(m.annotations) && m.annotations.length === 1) {
+      return formatSingleShapeShort(m.annotations[0]);
+    }
+    return formatSingleShapeShort(m);
   }
 
   function renderMarkers() {
@@ -1698,6 +1759,7 @@
     el.muteBtn.textContent = el.video.muted ? '🔇' : '🔊';
   });
 
+  el.undoDraftBtn.addEventListener('click', undoLastDraft);
   el.clearDraftBtn.addEventListener('click', clearDraft);
   el.cancelEditBtn.addEventListener('click', cancelEditMarker);
 
@@ -1750,7 +1812,7 @@
     } else if (e.key === 'Escape') {
       if (el.lightboxModal.style.display !== 'none') {
         el.lightboxModal.style.display = 'none';
-      } else if (state.draft) {
+      } else if (state.drafts.length > 0) {
         clearDraft();
       }
     }
