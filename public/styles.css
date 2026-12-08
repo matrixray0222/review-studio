@@ -354,6 +354,33 @@ html, body {
   background: rgba(239, 68, 68, 0.35);
 }
 
+.inline-note-save {
+  background: rgba(34, 197, 94, 0.2);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #86efac;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.inline-note-save:hover {
+  background: var(--success);
+  color: #fff;
+}
+
+.inline-note-popover.is-saved-edit {
+  border-color: rgba(59, 130, 246, 0.85);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+.inline-note-popover.is-saved-edit.is-resolved .inline-note-badge {
+  background: var(--success);
+}
+
 .btn-annotate-active {
   background: var(--danger) !important;
   border-color: var(--danger) !important;

@@ -225,6 +225,7 @@
     filter: 'all',
     selectedMarkerId: null,
     editingMarkerId: null,
+    inlineEdit: null, // { markerId: string, shapeIndex: number } for click-to-edit saved boxes/pins
     selectedCategory: '布局/叠字',
     // Annotation mode (must be explicitly enabled via button or 'A' key)
     annotateMode: false,
@@ -530,6 +531,7 @@
       state.markersUpdatedAt = info.markersStore ? info.markersStore.updatedAt : null;
       state.selectedMarkerId = null;
       state.editingMarkerId = null;
+      state.inlineEdit = null;
       clearDraft();
       localStorage.setItem('reviewStudio.lastProject', info.projectDir);
 
@@ -901,9 +903,111 @@
     return { cx, cy, cw: rect.width, ch: rect.height };
   }
 
+  function hitTestSavedMarker(cx, cy, cw, ch) {
+    if (!cw || !ch) return null;
+    const nowT = el.video.currentTime || 0;
+    for (let i = state.markers.length - 1; i >= 0; i--) {
+      const m = state.markers[i];
+      if (!isMarkerAtCurrentTime(m, nowT)) continue;
+      const shapes = Array.isArray(m.annotations) && m.annotations.length > 0 ? m.annotations : [m];
+      for (let j = shapes.length - 1; j >= 0; j--) {
+        const shape = shapes[j];
+        if (shape.regionNorm && shape.regionNorm.w > 0 && shape.regionNorm.h > 0) {
+          const rx = shape.regionNorm.x * cw;
+          const ry = shape.regionNorm.y * ch;
+          const rw = shape.regionNorm.w * cw;
+          const rh = shape.regionNorm.h * ch;
+          const pad = 6;
+          const inBox = cx >= rx - pad && cx <= rx + rw + pad && cy >= ry - pad && cy <= ry + rh + pad;
+          const inBadge = cx >= rx - 2 && cx <= rx + 76 && cy >= Math.max(0, ry - 26) && cy <= ry + 2;
+          if (inBox || inBadge) return { marker: m, shapeIndex: j };
+        } else if (shape.pointNorm) {
+          const px = shape.pointNorm.x * cw;
+          const py = shape.pointNorm.y * ch;
+          if (Math.hypot(cx - px, cy - py) <= 22) {
+            return { marker: m, shapeIndex: j };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function openSavedInlineEditor(markerId, shapeIndex = 0) {
+    if (!el.video.paused) el.video.pause();
+    state.selectedMarkerId = markerId;
+    state.inlineEdit = { markerId, shapeIndex };
+    renderMarkers();
+    renderScrubberPins();
+    renderOverlay();
+    renderInlineNotes(-1, true);
+  }
+
+  function closeSavedInlineEditor() {
+    if (!state.inlineEdit) return;
+    state.inlineEdit = null;
+    renderInlineNotes();
+  }
+
+  async function saveSavedInlineNote(markerId, shapeIndex, newText) {
+    const marker = state.markers.find((m) => m.id === markerId);
+    if (!marker || !state.projectDir) return;
+    const trimmed = String(newText || '').trim();
+
+    const body = { projectDir: state.projectDir };
+    const hasAnns = Array.isArray(marker.annotations) && marker.annotations.length > 0;
+    if (hasAnns) {
+      const nextAnns = marker.annotations.map((a) => ({ ...a }));
+      const targetAnn = nextAnns[shapeIndex];
+      const useCommentField =
+        nextAnns.length === 1 &&
+        Boolean(marker.comment && marker.comment.trim()) &&
+        !(targetAnn && targetAnn.note && targetAnn.note.trim());
+
+      if (useCommentField) {
+        body.comment = trimmed;
+      } else if (targetAnn) {
+        targetAnn.note = trimmed;
+        body.annotations = nextAnns;
+      } else {
+        body.comment = trimmed;
+      }
+    } else {
+      body.comment = trimmed;
+    }
+
+    try {
+      const res = await api(`/api/markers/${encodeURIComponent(markerId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      state.markers = res.store.markers;
+      state.markersUpdatedAt = res.store.updatedAt;
+      state.inlineEdit = null;
+      renderMarkers();
+      renderScrubberPins();
+      renderOverlay();
+      renderInlineNotes();
+      showToast(tr('toastUpdated', res.marker.id));
+    } catch (err) {
+      showToast(`更新失败: ${err.message}`);
+    }
+  }
+
   el.canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !el.video.videoWidth) return;
+    const pt = getCanvasCoords(e);
     if (!state.annotateMode) {
+      const hit = hitTestSavedMarker(pt.cx, pt.cy, pt.cw, pt.ch);
+      if (hit) {
+        openSavedInlineEditor(hit.marker.id, hit.shapeIndex);
+        return;
+      }
+      if (state.inlineEdit) {
+        closeSavedInlineEditor();
+        return;
+      }
       togglePlay();
       return;
     }
@@ -911,16 +1015,21 @@
     if (!el.video.paused) el.video.pause();
 
     state.selectedMarkerId = null;
+    state.inlineEdit = null;
     state.isDrawing = true;
-    const pt = getCanvasCoords(e);
     state.drawStart = pt;
     state.drawCurrent = pt;
     renderOverlay();
+    renderInlineNotes();
   });
 
   el.canvas.addEventListener('pointermove', (e) => {
-    if (!state.isDrawing) return;
     const pt = getCanvasCoords(e);
+    if (!state.isDrawing) {
+      const hit = hitTestSavedMarker(pt.cx, pt.cy, pt.cw, pt.ch);
+      el.canvas.style.cursor = hit ? 'pointer' : '';
+      return;
+    }
     state.drawCurrent = pt;
 
     const vw = el.video.videoWidth;
@@ -945,6 +1054,16 @@
     const dy = Math.abs(pt.cy - state.drawStart.cy);
     const vw = el.video.videoWidth;
     const vh = el.video.videoHeight;
+
+    if (dx <= 6 && dy <= 6) {
+      const hit = hitTestSavedMarker(pt.cx, pt.cy, pt.cw, pt.ch);
+      if (hit) {
+        state.drawStart = null;
+        state.drawCurrent = null;
+        openSavedInlineEditor(hit.marker.id, hit.shapeIndex);
+        return;
+      }
+    }
 
     if (dx > 6 || dy > 6) {
       const rx = Math.min(state.drawStart.cx, pt.cx) / pt.cw;
@@ -1003,13 +1122,97 @@
     }
   });
 
-  function renderInlineNotes(focusIndex = -1) {
+  function renderInlineNotes(focusIndex = -1, focusSavedEdit = false) {
     el.inlineNotesLayer.innerHTML = '';
     const layerW = el.inlineNotesLayer.clientWidth;
     const layerH = el.inlineNotesLayer.clientHeight;
-    if (!layerW || !layerH || state.drafts.length === 0) return;
+    if (!layerW || !layerH) return;
 
     let inputToFocus = null;
+
+    // 1. Saved marker click-to-edit popover
+    if (state.inlineEdit) {
+      const m = state.markers.find((x) => x.id === state.inlineEdit.markerId);
+      const nowT = el.video.currentTime || 0;
+      if (m && isMarkerAtCurrentTime(m, nowT)) {
+        const shapes = Array.isArray(m.annotations) && m.annotations.length > 0 ? m.annotations : [m];
+        const shapeIdx = Math.min(state.inlineEdit.shapeIndex || 0, shapes.length - 1);
+        const shape = shapes[shapeIdx] || m;
+        let anchorX = 12;
+        let anchorY = 48;
+        if (shape.regionNorm) {
+          anchorX = shape.regionNorm.x * layerW;
+          anchorY = shape.regionNorm.y * layerH;
+        } else if (shape.pointNorm) {
+          anchorX = shape.pointNorm.x * layerW;
+          anchorY = shape.pointNorm.y * layerH - 18;
+        }
+
+        const pop = document.createElement('div');
+        pop.className = `inline-note-popover is-saved-edit ${m.status === 'resolved' ? 'is-resolved' : ''}`;
+        const popTop = Math.max(6, Math.min(layerH - 42, anchorY - 38));
+        const popLeft = Math.max(6, Math.min(layerW - 260, anchorX));
+        pop.style.top = `${popTop}px`;
+        pop.style.left = `${popLeft}px`;
+        pop.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+        const badge = document.createElement('span');
+        badge.className = 'inline-note-badge';
+        badge.textContent = shapes.length > 1 ? `${m.id} #${shapeIdx + 1}` : m.id;
+
+        const initialVal =
+          shapes.length > 1
+            ? shape.note || ''
+            : (shape.note && shape.note.trim()) || m.comment || '';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'inline-note-input';
+        input.value = initialVal;
+        input.placeholder = tr('inlineNotePlaceholder');
+        input.addEventListener('keydown', (e) => {
+          if (e.isComposing) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveSavedInlineNote(m.id, shapeIdx, input.value);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeSavedInlineEditor();
+          }
+        });
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'inline-note-save';
+        saveBtn.textContent = '✓';
+        saveBtn.title = tr('updateMarker');
+        saveBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          saveSavedInlineNote(m.id, shapeIdx, input.value);
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'inline-note-del';
+        closeBtn.textContent = '×';
+        closeBtn.title = tr('cancel');
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeSavedInlineEditor();
+        });
+
+        pop.appendChild(badge);
+        pop.appendChild(input);
+        pop.appendChild(saveBtn);
+        pop.appendChild(closeBtn);
+        el.inlineNotesLayer.appendChild(pop);
+        if (focusSavedEdit) inputToFocus = input;
+      } else {
+        state.inlineEdit = null;
+      }
+    }
+
+    // 2. Draft annotations popovers
     state.drafts.forEach((ann, idx) => {
       let anchorX = 0;
       let anchorY = 0;
@@ -1304,6 +1507,13 @@
     updateSubtitleBar();
     updateComposerMeta();
     renderOverlay();
+    if (state.inlineEdit) {
+      const m = state.markers.find((x) => x.id === state.inlineEdit.markerId);
+      if (!m || !isMarkerAtCurrentTime(m, t)) {
+        state.inlineEdit = null;
+        renderInlineNotes();
+      }
+    }
   }
 
   function stepFrames(deltaFrames) {
@@ -1407,6 +1617,8 @@
   }
 
   function startEditMarker(marker) {
+    state.inlineEdit = null;
+    renderInlineNotes();
     state.editingMarkerId = marker.id;
     el.composerTitle.textContent = tr('editMarker', marker.id);
     el.cancelEditBtn.style.display = 'inline-flex';
@@ -1975,6 +2187,8 @@
     } else if (e.key === 'Escape') {
       if (el.lightboxModal.style.display !== 'none') {
         el.lightboxModal.style.display = 'none';
+      } else if (state.inlineEdit) {
+        closeSavedInlineEditor();
       } else if (state.drafts.length > 0) {
         clearDraft();
       }
