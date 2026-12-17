@@ -75,7 +75,7 @@ function main() {
       status: 'resolved',
       resolutionNote: note,
     });
-    console.log(`已标记 ${res.marker.id} 为 resolved${note ? ` (${note})` : ''}`);
+    console.log(`已解决并自动删除标记 ${res.marker.id}${note ? ` (${note})` : ''}`);
     return;
   }
 

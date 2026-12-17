@@ -59,8 +59,8 @@ When the user pastes a prompt copied from Review Studio or asks to fix markers i
    - Edit only the relevant code/assets for the reported issues.
    - **During review iterations, render a fast `720p 30fps` preview first** (`1280×720` for 16:9 or `720×1280` for 9:16 — 3–4× faster, and Review Studio's normalized coordinates map 1:1 to 1080p).
    - **Do NOT render final `1080p 60fps` during intermediate review rounds.** Only render the final `1080p 60fps` master after the user explicitly confirms all review items look good.
-4. **Mark resolved**: After fixing and re-rendering, mark each fixed marker as `resolved` with a concise `resolutionNote`:
+4. **Mark resolved (auto-deletes marker & screenshots)**: After fixing and re-rendering, resolve each fixed marker via CLI (or set `"status": "resolved"` in `markers.json`):
    ```bash
    node "<STUDIO_DIR>/cli.js" resolve "<projectDir>" M001 "Moved label up 40px and re-rendered 720p30 preview"
    ```
-   Review Studio polls every 5 seconds and automatically updates the marker badge to green **Resolved** with your note.
+   Review Studio automatically deletes resolved markers and cleans up their `_clean.png` / `_annotated.png` screenshots (both via `cli.js resolve` and on its 5-second poll when `markers.json` is edited directly).

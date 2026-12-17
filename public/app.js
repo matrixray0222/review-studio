@@ -83,7 +83,8 @@
       toastNeedInput: '请先输入修改意见或在画面上画框/标点',
       toastSaved: (id) => `已保存 ${id} 并自动抓帧存图`,
       toastUpdated: (id) => `已更新标记 ${id}`,
-      toastToggled: (id, resolved) => `${id} 已切换为${resolved ? '已解决' : '待处理'}`,
+      toastToggled: (id, resolved) =>
+        resolved ? `${id} 已解决并自动删除` : `${id} 已切换为待处理`,
       toastDeleted: (id) => `已删除 ${id}`,
       toastNoOpen: '没有可复制的待处理标记',
       toastCopiedOne: (id) => `已复制 ${id} 的 AI 修改指令`,
@@ -182,7 +183,8 @@
       toastNeedInput: 'Please enter a comment or draw a box/pin on the video',
       toastSaved: (id) => `Saved ${id} with clean + annotated screenshots`,
       toastUpdated: (id) => `Updated marker ${id}`,
-      toastToggled: (id, resolved) => `${id} marked as ${resolved ? 'resolved' : 'open'}`,
+      toastToggled: (id, resolved) =>
+        resolved ? `${id} resolved and auto-deleted` : `${id} marked as open`,
       toastDeleted: (id) => `Deleted ${id}`,
       toastNoOpen: 'No open markers to copy',
       toastCopiedOne: (id) => `Copied AI prompt for ${id}`,
@@ -1751,9 +1753,15 @@
       });
       state.markers = res.store.markers;
       state.markersUpdatedAt = res.store.updatedAt;
+      if (res.deleted) {
+        if (state.selectedMarkerId === marker.id) state.selectedMarkerId = null;
+        if (state.editingMarkerId === marker.id) cancelEditMarker();
+        if (state.inlineEdit && state.inlineEdit.markerId === marker.id) state.inlineEdit = null;
+      }
       renderMarkers();
       renderScrubberPins();
       renderOverlay();
+      renderInlineNotes();
       showToast(tr('toastToggled', marker.id, nextStatus === 'resolved'));
     } catch (err) {
       showToast(`更新状态失败: ${err.message}`);

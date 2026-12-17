@@ -17,6 +17,7 @@ const {
   createMarker,
   updateMarker,
   deleteMarker,
+  pruneResolvedMarkers,
   buildAiPrompt,
 } = require('./lib/markers');
 
@@ -208,7 +209,7 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/project' && method === 'GET') {
     const projectPath = parsedUrl.searchParams.get('path');
     const info = inspectProject(projectPath);
-    const store = readMarkersStore(info.projectDir);
+    const { store } = pruneResolvedMarkers(info.projectDir);
     return sendJson(res, 200, { ...info, markersStore: store });
   }
 
@@ -250,7 +251,7 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/markers' && method === 'GET') {
     const projectPath = parsedUrl.searchParams.get('project');
     const { projectDir } = resolveProjectInput(projectPath);
-    const store = readMarkersStore(projectDir);
+    const { store } = pruneResolvedMarkers(projectDir);
     return sendJson(res, 200, store);
   }
 
